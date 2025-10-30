@@ -1,0 +1,171 @@
+import { useState, useEffect } from "react";
+import { HabitCard } from "@/components/HabitCard";
+import { WeeklyStreak } from "@/components/WeeklyStreak";
+import { StatsOverview } from "@/components/StatsOverview";
+import { MonthlyCalendar } from "@/components/MonthlyCalendar";
+import { Brain, Moon, Apple, Dumbbell } from "lucide-react";
+import meditationImg from "@/assets/meditation.jpg";
+import sleepImg from "@/assets/sleep.jpg";
+import nutritionImg from "@/assets/nutrition.jpg";
+import exerciseImg from "@/assets/exercise.jpg";
+import heroImg from "@/assets/hero-wellness.jpg";
+
+interface HabitState {
+  meditation: number;
+  sleep: number;
+  nutrition: number;
+  exercise: number;
+}
+
+const Index = () => {
+  const [habits, setHabits] = useState<HabitState>(() => {
+    const saved = localStorage.getItem("dailyHabits");
+    const today = new Date().toDateString();
+    const savedDate = localStorage.getItem("habitDate");
+    
+    if (saved && savedDate === today) {
+      return JSON.parse(saved);
+    }
+    return {
+      meditation: 0,
+      sleep: 0,
+      nutrition: 0,
+      exercise: 0,
+    };
+  });
+
+  const [weekData, setWeekData] = useState<boolean[]>(() => {
+    const saved = localStorage.getItem("weeklyData");
+    return saved ? JSON.parse(saved) : [false, false, false, true, true, true, false];
+  });
+
+  useEffect(() => {
+    const today = new Date().toDateString();
+    localStorage.setItem("dailyHabits", JSON.stringify(habits));
+    localStorage.setItem("habitDate", today);
+  }, [habits]);
+
+  const toggleHabit = (habit: keyof HabitState) => {
+    setHabits(prev => ({ 
+      ...prev, 
+      [habit]: prev[habit] >= 4 ? 0 : prev[habit] + 1 
+    }));
+  };
+
+  const completedCount = Object.values(habits).filter(v => v === 4).length;
+  const totalProgress = Object.values(habits).reduce((sum, val) => sum + val, 0);
+  const averageProgress = Math.round((totalProgress / 16) * 100);
+  const weekStreak = weekData.filter(Boolean).length;
+  const monthlyAverage = 75;
+
+  const habitConfig = [
+    {
+      key: "meditation" as keyof HabitState,
+      icon: <Brain className="w-6 h-6" />,
+      title: "Meditación",
+      color: "hsl(var(--meditation))",
+      colorClass: "bg-[hsl(var(--meditation))]",
+      image: meditationImg,
+    },
+    {
+      key: "sleep" as keyof HabitState,
+      icon: <Moon className="w-6 h-6" />,
+      title: "Sueño",
+      color: "hsl(var(--sleep))",
+      colorClass: "bg-[hsl(var(--sleep))]",
+      image: sleepImg,
+    },
+    {
+      key: "nutrition" as keyof HabitState,
+      icon: <Apple className="w-6 h-6" />,
+      title: "Alimentación",
+      color: "hsl(var(--nutrition))",
+      colorClass: "bg-[hsl(var(--nutrition))]",
+      image: nutritionImg,
+    },
+    {
+      key: "exercise" as keyof HabitState,
+      icon: <Dumbbell className="w-6 h-6" />,
+      title: "Ejercicio",
+      color: "hsl(var(--exercise))",
+      colorClass: "bg-[hsl(var(--exercise))]",
+      image: exerciseImg,
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero Header */}
+      <div className="relative h-[400px] mb-8 overflow-hidden">
+        <img 
+          src={heroImg} 
+          alt="Wellness and healthy habits" 
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/60 to-background" />
+        <div className="relative h-full flex flex-col items-center justify-center text-center space-y-4 px-4">
+          <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--secondary))] bg-clip-text text-transparent">
+            Transforma Tu Vida
+          </h1>
+          <p className="text-xl md:text-2xl text-foreground/90 font-medium max-w-2xl">
+            Cada pequeño paso cuenta en tu viaje hacia el bienestar
+          </p>
+          <p className="text-muted-foreground">
+            {new Date().toLocaleDateString("es-ES", { 
+              weekday: "long", 
+              year: "numeric", 
+              month: "long", 
+              day: "numeric" 
+            })}
+          </p>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto px-4 pb-8 space-y-8">
+
+        {/* Stats Overview */}
+        <StatsOverview 
+          totalCompleted={completedCount}
+          weekStreak={weekStreak}
+          monthlyAverage={monthlyAverage}
+        />
+
+        {/* Habits Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {habitConfig.map((habit) => (
+            <HabitCard
+              key={habit.key}
+              icon={habit.icon}
+              title={habit.title}
+              color={habit.color}
+              colorClass={habit.colorClass}
+              value={habits[habit.key]}
+              onToggle={() => toggleHabit(habit.key)}
+              image={habit.image}
+            />
+          ))}
+        </div>
+
+        {/* Weekly Streak */}
+        <WeeklyStreak weekData={weekData} />
+
+        {/* Monthly Calendar */}
+        <MonthlyCalendar />
+
+        {/* Completion Message */}
+        {completedCount === 4 && (
+          <div className="bg-gradient-to-r from-[hsl(var(--primary)/0.1)] to-[hsl(var(--secondary)/0.1)] rounded-2xl p-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <p className="text-2xl font-bold text-foreground mb-2">
+              🎉 ¡Felicitaciones!
+            </p>
+            <p className="text-muted-foreground">
+              Has completado todos tus hábitos del día
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Index;
